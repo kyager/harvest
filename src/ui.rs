@@ -35,7 +35,6 @@ fn draw_feeds_list(f: &mut Frame, app: &AppState, area: ratatui::layout::Rect) {
     let items: Vec<ListItem> = feeds
         .iter()
         .enumerate()
-        .skip(app.feed_scroll_offset)
         .map(|(idx, feed)| {
             let is_selected = idx == app.selected_feed_index;
             let cached_indicator = if app.cached_feed.as_ref().map_or(false, |cf| cf.feed_id == feed.id) {
@@ -61,6 +60,7 @@ fn draw_feeds_list(f: &mut Frame, app: &AppState, area: ratatui::layout::Rect) {
             
             ListItem::new(content).style(style)
         })
+        .skip(app.feed_scroll_offset)
         .collect();
 
     let scroll_info = format!(" ({}/{}) ", 
@@ -92,11 +92,10 @@ fn draw_feed_items(f: &mut Frame, app: &AppState, area: ratatui::layout::Rect) {
             .items
             .iter()
             .enumerate()
-            .skip(app.item_scroll_offset)
             .map(|(idx, item)| {
                 let is_selected = idx == app.selected_item_index;
                 let title = if item.title.len() > 240 {
-                    // Safely truncate at character boundary (max ~80 chars for display)
+                    // Safely truncate at character boundary (max ~240 bytes for display)
                     let mut s = item.title.clone();
                     s.truncate(240);
                     // Remove any incomplete UTF-8 sequence at the end
@@ -125,6 +124,7 @@ fn draw_feed_items(f: &mut Frame, app: &AppState, area: ratatui::layout::Rect) {
                 
                 ListItem::new(content).style(style)
             })
+            .skip(app.item_scroll_offset)
             .collect();
 
         let scroll_info = format!(" ({}/{}) ", 

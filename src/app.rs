@@ -168,17 +168,6 @@ impl AppState {
                     
                     self.add_message(format!("⬇ Downloading: {}", title));
                     
-                    // Extract filename from URL or use title-based default
-                    let filename = self.extract_filename_from_url(&link)
-                        .unwrap_or_else(|| {
-                            // Use sanitized title + detected extension as fallback
-                            let sanitized = self.sanitize_filename(&title);
-                            match self.detect_extension(&link) {
-                                Some(ext) => format!("{}.{}", sanitized, ext),
-                                None => format!("{}.torrent", sanitized), // Default to .torrent for torrent feeds
-                            }
-                        });
-                    
                     // Create download directory if it doesn't exist
                     let download_dir = &self.config.download_dir;
                     if let Err(e) = std::fs::create_dir_all(download_dir) {
@@ -186,18 +175,17 @@ impl AppState {
                         return;
                     }
                     
-                    // Full path for the download
-                    let full_path = download_dir.join(&filename);
-                    let full_path_str = full_path.to_string_lossy().to_string();
-                    
-                    // Use curl to download (with -J to use Content-Disposition filename)
+                    // Use curl with -L (follow redirects) and -J (use Content-Disposition)
+                    // Without -o, curl will save to the directory with the filename from Content-Disposition
+                    // or the last path component of the URL
                     match std::process::Command::new("curl")
-                        .args(&["-L", "-J", "-o", &full_path_str, &link])
+                        .current_dir(download_dir)
+                        .args(&["-L", "-J", &link])
                         .output()
                     {
                         Ok(output) => {
                             if output.status.success() {
-                                self.add_message(format!("✓ Downloaded: {} -> {}", title, full_path_str));
+                                self.add_message(format!("✓ Downloaded: {}", title));
                             } else {
                                 let error = String::from_utf8_lossy(&output.stderr);
                                 self.add_message(format!("✗ Download failed: {}", error));
@@ -212,48 +200,6 @@ impl AppState {
                 }
             }
         }
-    }
-
-    fn extract_filename_from_url(&self, url: &str) -> Option<String> {
-        // Try to extract filename from URL path
-        if let Some(path) = url.split('?').next() {
-            if let Some(filename) = path.split('/').last() {
-                if !filename.is_empty() {
-                    // Check if it looks like a real filename (has extension)
-                    if filename.contains('.') && !filename.starts_with('.') {
-                        return Some(filename.to_string());
-                    }
-                }
-            }
-        }
-        None
-    }
-
-    fn sanitize_filename(&self, filename: &str) -> String {
-        filename
-            .chars()
-            .map(|c| match c {
-                '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
-                _ => c,
-            })
-            .collect::<String>()
-            .trim()
-            .to_string()
-    }
-
-    fn detect_extension(&self, url: &str) -> Option<String> {
-        // Extract extension from Content-Disposition header via query params
-        // or from URL path if available
-        if let Some(path) = url.split('?').next() {
-            if let Some(filename) = path.split('/').last() {
-                if let Some(ext) = filename.split('.').last() {
-                    if !ext.is_empty() && ext.len() <= 10 {
-                        return Some(ext.to_string());
-                    }
-                }
-            }
-        }
-        None
     }
 
     pub fn set_view_mode_items(&mut self) {
