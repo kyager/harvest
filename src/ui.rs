@@ -95,8 +95,15 @@ fn draw_feed_items(f: &mut Frame, app: &AppState, area: ratatui::layout::Rect) {
             .skip(app.item_scroll_offset)
             .map(|(idx, item)| {
                 let is_selected = idx == app.selected_item_index;
-                let title = if item.title.chars().count() > 80 {
-                    item.title.chars().take(77).collect::<String>() + "..."
+                let title = if item.title.len() > 240 {
+                    // Safely truncate at character boundary (max ~80 chars for display)
+                    let mut s = item.title.clone();
+                    s.truncate(240);
+                    // Remove any incomplete UTF-8 sequence at the end
+                    while !s.is_char_boundary(s.len()) {
+                        s.pop();
+                    }
+                    s + "..."
                 } else {
                     item.title.clone()
                 };

@@ -168,9 +168,16 @@ impl AppState {
                     
                     self.add_message(format!("⬇ Downloading: {}", title));
                     
-                    // Extract filename from URL or use a default
+                    // Extract filename from URL or use title-based default
                     let filename = self.extract_filename_from_url(&link)
-                        .unwrap_or_else(|| format!("download_{}", self.selected_item_index));
+                        .unwrap_or_else(|| {
+                            // Use sanitized title + detected extension as fallback
+                            let sanitized = self.sanitize_filename(&title);
+                            match self.detect_extension(&link) {
+                                Some(ext) => format!("{}.{}", sanitized, ext),
+                                None => format!("{}.torrent", sanitized), // Default to .torrent for torrent feeds
+                            }
+                        });
                     
                     // Create download directory if it doesn't exist
                     let download_dir = &self.config.download_dir;
@@ -183,9 +190,9 @@ impl AppState {
                     let full_path = download_dir.join(&filename);
                     let full_path_str = full_path.to_string_lossy().to_string();
                     
-                    // Use curl to download
+                    // Use curl to download (with -J to use Content-Disposition filename)
                     match std::process::Command::new("curl")
-                        .args(&["-L", "-o", &full_path_str, &link])
+                        .args(&["-L", "-J", "-o", &full_path_str, &link])
                         .output()
                     {
                         Ok(output) => {
@@ -211,8 +218,38 @@ impl AppState {
         // Try to extract filename from URL path
         if let Some(path) = url.split('?').next() {
             if let Some(filename) = path.split('/').last() {
-                if !filename.is_empty() && filename.contains('.') {
-                    return Some(filename.to_string());
+                if !filename.is_empty() {
+                    // Check if it looks like a real filename (has extension)
+                    if filename.contains('.') && !filename.starts_with('.') {
+                        return Some(filename.to_string());
+                    }
+                }
+            }
+        }
+        None
+    }
+
+    fn sanitize_filename(&self, filename: &str) -> String {
+        filename
+            .chars()
+            .map(|c| match c {
+                '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|' => '_',
+                _ => c,
+            })
+            .collect::<String>()
+            .trim()
+            .to_string()
+    }
+
+    fn detect_extension(&self, url: &str) -> Option<String> {
+        // Extract extension from Content-Disposition header via query params
+        // or from URL path if available
+        if let Some(path) = url.split('?').next() {
+            if let Some(filename) = path.split('/').last() {
+                if let Some(ext) = filename.split('.').last() {
+                    if !ext.is_empty() && ext.len() <= 10 {
+                        return Some(ext.to_string());
+                    }
                 }
             }
         }

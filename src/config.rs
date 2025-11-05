@@ -48,6 +48,10 @@ impl Config {
             if let Ok(home) = std::env::var("HOME") {
                 return PathBuf::from(home).join(&path_str[2..]);
             }
+        } else if path_str == "~" {
+            if let Ok(home) = std::env::var("HOME") {
+                return PathBuf::from(home);
+            }
         }
         path.to_path_buf()
     }
