@@ -176,11 +176,10 @@ impl AppState {
                     }
                     
                     // Use curl with -L (follow redirects) and -J (use Content-Disposition)
-                    // Without -o, curl will save to the directory with the filename from Content-Disposition
-                    // or the last path component of the URL
+                    // and -O to use remote filename
                     match std::process::Command::new("curl")
+                        .args(&["-L", "-J", "-O", &link])
                         .current_dir(download_dir)
-                        .args(&["-L", "-J", &link])
                         .output()
                     {
                         Ok(output) => {

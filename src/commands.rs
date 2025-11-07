@@ -12,6 +12,7 @@ pub fn process_command(app: &mut AppState, command: &str) {
         "del" | "delete" => handle_delete(app, &parts),
         "list" => handle_list(app, &parts),
         "fetch" => handle_fetch(app, &parts),
+        "clear" => handle_clear(app),
         "help" => handle_help(app),
         "quit" | "exit" => {
             app.should_quit = true;
@@ -94,12 +95,24 @@ fn handle_fetch(app: &mut AppState, parts: &[&str]) {
     }
 }
 
+fn handle_clear(app: &mut AppState) {
+    match app.fetcher.clear_all_cache() {
+        Ok(_) => {
+            app.add_message("✓ Cache cleared successfully".to_string());
+        }
+        Err(e) => {
+            app.add_message(format!("✗ Failed to clear cache: {}", e));
+        }
+    }
+}
+
 fn handle_help(app: &mut AppState) {
     app.add_message("Harvest RSS Reader - Available Commands:".to_string());
     app.add_message("  add <url> <title>    Add a new RSS feed".to_string());
     app.add_message("  del <id>             Delete a feed by ID".to_string());
     app.add_message("  list                 List all feeds".to_string());
     app.add_message("  fetch <id>           Fetch items from a feed (cached 1hr)".to_string());
+    app.add_message("  clear                Clear all cached feed data".to_string());
     app.add_message("  help                 Show this help message".to_string());
     app.add_message("  quit                 Exit the application".to_string());
 }

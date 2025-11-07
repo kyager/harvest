@@ -67,7 +67,7 @@ impl FeedFetcher {
         let items: Vec<CachedItem> = parsed_feed
             .entries
             .iter()
-            .take(20) // Limit to 20 most recent items
+            .take(100) // Limit to 100 most recent items
             .filter_map(|entry| {
                 // Safely handle each entry - skip on error instead of panicking
                 let title = entry.title.as_ref().map(|t| t.content.clone()).unwrap_or_default();
@@ -134,6 +134,10 @@ impl FeedFetcher {
 
     pub fn invalidate_cache(&self, feed_id: usize) -> Result<(), Box<dyn std::error::Error>> {
         self.cache.invalidate(feed_id)
+    }
+
+    pub fn clear_all_cache(&self) -> Result<(), Box<dyn std::error::Error>> {
+        self.cache.clear_all()
     }
 }
 

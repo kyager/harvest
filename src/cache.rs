@@ -72,6 +72,14 @@ impl FeedCache {
         Ok(())
     }
 
+    pub fn clear_all(&self) -> Result<(), Box<dyn std::error::Error>> {
+        if self.cache_dir.exists() {
+            fs::remove_dir_all(&self.cache_dir)?;
+            fs::create_dir_all(&self.cache_dir)?;
+        }
+        Ok(())
+    }
+
     fn cache_path(&self, feed_id: usize) -> PathBuf {
         self.cache_dir.join(format!("feed_{}.json", feed_id))
     }
